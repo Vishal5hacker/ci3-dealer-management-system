@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- jQuery for AJAX -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- jQuery Validation Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+    <script>
+        // Get base URL dynamically
+        var baseURL = window.location.href.split('index.php')[0] + 'index.php';
+        if (!baseURL.endsWith('/')) baseURL += '/';
+    </script>
+    <style>
+        body {
+            background-color: #f5f5f5;
+            padding-top: 50px;
+        }
+
+        .register-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+
+        .btn-register {
+            width: 100%;
+            padding: 10px;
+            background-color: #0d6efd;
+            border: none;
+        }
+
+        .btn-register:hover {
+            background-color: #0b5ed7;
+        }
+
+        .error {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 5px;
+        }
+
+        .text-center a {
+            color: #0d6efd;
+            text-decoration: none;
+        }
+
+        .text-center a:hover {
+            text-decoration: underline;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="register-container">
+        <h2>User Registration</h2>
+        <form id="registerForm" method="POST" novalidate>
+            <div class="form-group">
+                <label for="first_name" class="form-label">First Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="first_name" name="first_name"
+                    placeholder="Enter your first name" required>
+                <span class="error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="last_name" class="form-label">Last Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="last_name" name="last_name"
+                    placeholder="Enter your last name" required>
+                <span class="error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="email" name="email" placeholder="Enter your email"
+                    required>
+                <span id="email-status" class="error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                <input type="password" class="form-control" id="password" name="password"
+                    placeholder="Enter password (minimum 6 characters)" required>
+                <span class="error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password" class="form-label">Confirm Password <span
+                        class="text-danger">*</span></label>
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                    placeholder="Confirm password" required>
+                <span class="error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="user_type" class="form-label">User Type <span class="text-danger">*</span></label>
+                <select class="form-select" id="user_type" name="user_type" required>
+                    <option value="">-- Select User Type --</option>
+                    <option value="employee">Employee</option>
+                    <option value="dealer">Dealer</option>
+                </select>
+                <span class="error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-register">Register</button>
+        </form>
+
+        <div class="text-center mt-3">
+            <p>Already have an account? <a href="javascript:window.location.href=baseURL+'auth/login'">Login here</a>
+            </p>
+        </div>
+
+        <!-- Alert Messages -->
+        <div id="alertMessage"></div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Email availability check with debouncing
+        let emailCheckTimeout;
+        $('#email').on('blur', function () {
+            let email = $(this).val();
+
+            if (email && isValidEmail(email)) {
+                clearTimeout(emailCheckTimeout);
+                emailCheckTimeout = setTimeout(function () {
+                    $.ajax({
+                        url: baseURL + "auth/checkEmailAjax",
+                        type: "POST",
+                        data: { email: email },
+                        dataType: 'json',
+                        success: function (response) {
+                            let statusSpan = $('#email-status');
+                            if (response.exists) {
+                                statusSpan.text('Email already registered!').css('color', '#dc3545');
+                                $('#email').addClass('is-invalid');
+                            } else {
+                                statusSpan.text('Email is available').css('color', '#28a745');
+                                $('#email').removeClass('is-invalid').addClass('is-valid');
+                            }
+                        }
+                    });
+                }, 500);
+            }
+        });
+
+        // Helper function to validate email format
+        function isValidEmail(email) {
+            let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            let isValid = emailRegex.test(email);
+
+            // Check for incomplete email (missing domain extension)
+            if (!email.includes('.') || email.endsWith('@')) {
+                return false;
+            }
+
+            return isValid;
+        }
+
+        // Form validation using jQuery Validate
+        $('#registerForm').validate({
+            rules: {
+                first_name: {
+                    required: true,
+                    minlength: 2,
+                    pattern: /^[a-zA-Z\s]+$/
+                },
+                last_name: {
+                    required: true,
+                    minlength: 2,
+                    pattern: /^[a-zA-Z\s]+$/
+                },
+                email: {
+                    required: true,
+                    email: true,
+                    remote: {
+                        url: baseURL + "auth/checkEmailAjax",
+                        type: "post",
+                        data: {
+                            email: function () {
+                                return $('#email').val();
+                            }
+                        },
+                        dataFilter: function (response) {
+                            let json = JSON.parse(response);
+                            if (json.exists) {
+                                return "false";
+                            }
+                            return "true";
+                        }
+                    }
+                },
+                password: {
+                    required: true,
+                    minlength: 6
+                },
+                confirm_password: {
+                    required: true,
+                    equalTo: '#password'
+                },
+                user_type: {
+                    required: true
+                }
+            },
+            messages: {
+                first_name: {
+                    required: "First name is required",
+                    minlength: "First name must be at least 2 characters",
+                    pattern: "First name can only contain letters and spaces"
+                },
+                last_name: {
+                    required: "Last name is required",
+                    minlength: "Last name must be at least 2 characters",
+                    pattern: "Last name can only contain letters and spaces"
+                },
+                email: {
+                    required: "Email is required",
+                    email: "Please enter a valid email address",
+                    remote: "Email is already registered"
+                },
+                password: {
+                    required: "Password is required",
+                    minlength: "Password must be at least 6 characters"
+                },
+                confirm_password: {
+                    required: "Please confirm your password",
+                    equalTo: "Passwords do not match"
+                },
+                user_type: {
+                    required: "Please select a user type"
+                }
+            },
+            errorClass: 'is-invalid',
+            errorPlacement: function (error, element) {
+                error.insertAfter(element).addClass('error');
+            },
+            highlight: function (element) {
+                $(element).addClass('is-invalid');
+            },
+            unhighlight: function (element) {
+                $(element).removeClass('is-invalid').addClass('is-valid');
+            },
+            submitHandler: function (form) {
+                registerUser();
+            }
+        });
+
+        // Add custom validation for email format
+        $.validator.addMethod("pattern", function (value, element, param) {
+            if (this.optional(element)) return true;
+            return param.test(value);
+        }, "Invalid format");
+
+        // Register user via AJAX
+        function registerUser() {
+            $.ajax({
+                url: baseURL + "auth/saveUser",
+                type: "POST",
+                data: $('#registerForm').serialize(),
+                dataType: 'json',
+                success: function (response) {
+                    let alertDiv = $('#alertMessage');
+
+                    if (response.status === 'success') {
+                        alertDiv.html(`
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <strong>Success!</strong> ${response.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        `);
+                        $('#registerForm')[0].reset();
+
+                        // Redirect to login after 2 seconds
+                        setTimeout(function () {
+                            window.location.href = baseURL + "auth/login";
+                        }, 2000);
+                    } else {
+                        alertDiv.html(`
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Error!</strong> ${response.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        `);
+                    }
+                },
+                error: function () {
+                    $('#alertMessage').html(`
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Error!</strong> Something went wrong. Please try again.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // Form submission
+        $('#registerForm').on('submit', function (e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+
+</html>

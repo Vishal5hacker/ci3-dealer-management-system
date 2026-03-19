@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dealer List</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- jQuery for AJAX -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        // Get base URL dynamically
+        var baseURL = window.location.href.split('index.php')[0] + 'index.php';
+        if (!baseURL.endsWith('/')) baseURL += '/';
+    </script>
+    <style>
+        body {
+            background-color: #f5f5f5;
+            padding-top: 20px;
+        }
+
+        .container-main {
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+
+        .header {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h2 {
+            color: #333;
+            margin: 0;
+            display: inline-block;
+        }
+
+        .logout-btn {
+            float: right;
+        }
+
+        .filter-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .table-wrapper {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .btn-edit {
+            padding: 5px 10px;
+            font-size: 0.875rem;
+        }
+
+        .pagination {
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .alert {
+            margin-bottom: 20px;
+        }
+
+        .filter-form {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .filter-form .form-group {
+            margin-bottom: 0;
+            flex: 1;
+        }
+
+        .filter-form button {
+            margin-top: 4px;
+        }
+
+        .user-info {
+            background-color: #e7f3ff;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-main" style="max-width: 1000px;">
+        <div class="header">
+            <h2>Dealer List</h2>
+            <a href="javascript:window.location.href=baseURL+'auth/logout'" class="btn btn-danger logout-btn">Logout</a>
+            <div style="clear: both;"></div>
+        </div>
+
+        <?php if (isset($zip_filter) && !empty($zip_filter)): ?>
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            Showing results for Zip Code: <strong>
+                <?php echo htmlspecialchars($zip_filter); ?>
+            </strong>
+            <a href="javascript:window.location.href=baseURL+'dealer/list'" class="alert-link">Clear Filter</a>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <?php endif; ?>
+
+        <div class="user-info">
+            <strong>Welcome!</strong> You are logged in as <strong>
+                <?php echo htmlspecialchars($this->session->userdata('user')->first_name); ?>
+            </strong>
+            (
+            <?php echo ucfirst($this->session->userdata('user')->user_type); ?>)
+        </div>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <h5 class="mb-3">Filter Dealers</h5>
+            <form id="filterForm" method="GET" action="javascript:void(0)" class="filter-form">
+                <div class="form-group">
+                    <label for="zip" class="form-label">Search by Zip Code</label>
+                    <input type="text" class="form-control" id="zip" name="zip" placeholder="Enter 5-digit zip code"
+                        value="<?php echo isset($zip_filter) ? htmlspecialchars($zip_filter) : ''; ?>" pattern="[0-9]*"
+                        maxlength="5">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="searchDealers()">Search</button>
+                <a href="javascript:window.location.href=baseURL+'dealer/list'" class="btn btn-secondary">Clear</a>
+            </form>
+        </div>
+
+        <!-- Dealers Table -->
+        <div class="table-wrapper">
+            <?php if (!empty($dealers)): ?>
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>City</th>
+                        <th>State</th>
+                        <th>Zip Code</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($dealers as $dealer): ?>
+                    <tr>
+                        <td>
+                            <?php echo htmlspecialchars($dealer->id); ?>
+                        </td>
+                        <td>
+                            <?php echo htmlspecialchars($dealer->first_name . ' ' . $dealer->last_name); ?>
+                        </td>
+                        <td>
+                            <?php echo htmlspecialchars($dealer->email); ?>
+                        </td>
+                        <td>
+                            <?php echo htmlspecialchars($dealer->city ?? 'N/A'); ?>
+                        </td>
+                        <td>
+                            <?php echo htmlspecialchars($dealer->state ?? 'N/A'); ?>
+                        </td>
+                        <td>
+                            <?php echo htmlspecialchars($dealer->zip ?? 'N/A'); ?>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-info btn-edit"
+                                onclick="editDealer(<?php echo $dealer->id; ?>)">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <?php if (isset($pagination)): ?>
+            <nav class="mt-4">
+                <?php echo $pagination; ?>
+            </nav>
+            <?php endif; ?>
+            <?php else: ?>
+            <div class="no-data">
+                <p><i class="fas fa-inbox" style="font-size: 3rem; color: #ccc;"></i></p>
+                <p>No dealers found.</p>
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Dealer Information</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" id="dealer_id" name="dealer_id">
+
+                        <div class="form-group mb-3">
+                            <label for="edit_city" class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_city" name="city" required>
+                            <span class="error" id="city_error"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="edit_state" class="form-label">State <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_state" name="state" required>
+                            <span class="error" id="state_error"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="edit_zip" class="form-label">Zip Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_zip" name="zip" required>
+                            <span class="error" id="zip_error"></span>
+                        </div>
+
+                        <div id="editAlert"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveDealer()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let editModal;
+
+        // Initialize edit modal
+        document.addEventListener('DOMContentLoaded', function () {
+            editModal = new bootstrap.Modal(document.getElementById('editModal'), {
+                backdrop: 'static',
+                keyboard: false
+            });
+        });
+
+        // Search dealers by zip code
+        function searchDealers() {
+            let zip = $('#zip').val().trim();
+            if (zip) {
+                window.location.href = baseURL + "dealer/list?zip=" + encodeURIComponent(zip);
+            } else {
+                window.location.href = baseURL + "dealer/list";
+            }
+        }
+
+        // Enter key support for zip search
+        $('#zip').on('keypress', function (e) {
+            if (e.keyCode == 13) {
+                e.preventDefault();
+                searchDealers();
+            }
+        });
+
+        // Edit dealer
+        function editDealer(dealerId) {
+            $.ajax({
+                url: baseURL + "dealer/edit/" + dealerId,
+                type: "GET",
+                dataType: 'json',
+                success: function (response) {
+                    if (response.status === 'success') {
+                        let dealer = response.dealer;
+                        $('#dealer_id').val(dealer.id);
+                        $('#edit_city').val(dealer.city || '');
+                        $('#edit_state').val(dealer.state || '');
+                        $('#edit_zip').val(dealer.zip || '');
+
+                        // Clear errors and alerts
+                        $('.error').text('');
+                        $('#editAlert').html('');
+                        $('#editForm')[0].classList.remove('was-validated');
+
+                        editModal.show();
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function () {
+                    alert('Error loading dealer information');
+                }
+            });
+        }
+
+        // Save dealer
+        function saveDealer() {
+            let dealerId = $('#dealer_id').val();
+
+            // Client-side validation
+            let city = $('#edit_city').val().trim();
+            let state = $('#edit_state').val().trim();
+            let zip = $('#edit_zip').val().trim();
+
+            // Clear previous errors
+            $('.error').text('');
+
+            let isValid = true;
+
+            // Validate city
+            if (!city) {
+                $('#city_error').text('City is required');
+                isValid = false;
+            } else if (!/^[a-zA-Z\s]+$/.test(city)) {
+                $('#city_error').text('City can only contain letters and spaces');
+                isValid = false;
+            } else if (city.length < 2) {
+                $('#city_error').text('City must be at least 2 characters');
+                isValid = false;
+            }
+
+            // Validate state
+            if (!state) {
+                $('#state_error').text('State is required');
+                isValid = false;
+            } else if (!/^[a-zA-Z\s]+$/.test(state)) {
+                $('#state_error').text('State can only contain letters and spaces');
+                isValid = false;
+            } else if (state.length < 2) {
+                $('#state_error').text('State must be at least 2 characters');
+                isValid = false;
+            }
+
+            // Validate zip
+            if (!zip) {
+                $('#zip_error').text('Zip code is required');
+                isValid = false;
+            } else if (!/^\d{5}$/.test(zip)) {
+                $('#zip_error').text('Zip code must be exactly 5 digits');
+                isValid = false;
+            }
+
+            if (!isValid) {
+                return;
+            }
+
+            // Send to server
+            $.ajax({
+                url: baseURL + "dealer/update/" + dealerId,
+                type: "POST",
+                data: {
+                    city: city,
+                    state: state,
+                    zip: zip
+                },
+                dataType: 'json',
+                success: function (response) {
+                    if (response.status === 'success') {
+                        $('#editAlert').html(`
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <strong>Success!</strong> ${response.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        `);
+
+                        // Reload page after 1.5 seconds
+                        setTimeout(function () {
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        $('#editAlert').html(`
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Error!</strong> ${response.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        `);
+                    }
+                },
+                error: function () {
+                    $('#editAlert').html(`
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Error!</strong> Something went wrong. Please try again.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // Form submission via Enter key
+        $('#editForm').on('keypress', function (e) {
+            if (e.keyCode == 13) {
+                e.preventDefault();
+                saveDealer();
+            }
+        });
+    </script>
+</body>
+
+</html>
