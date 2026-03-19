@@ -1265,14 +1265,8 @@ class CI_Loader
 
 	// --------------------------------------------------------------------
 
-	/**
-	 * CI Component getter
-	 *
-	 * Get a reference to a specific library or model.
-	 *
-	 * @param 	string	$component	Component name
-	 * @return	bool
-	 */
+	//CI Component getter
+
 	protected function &_ci_get_component($component)
 	{
 		$CI = &get_instance();
